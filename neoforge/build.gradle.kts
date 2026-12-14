@@ -25,6 +25,7 @@ neoForge {
             client()
             loadedMods.add(mods.named("krispmc"))
             jvmArguments.add("--enable-native-access=ALL-UNNAMED")
+            jvmArguments.add("--enable-native-access=krispmc")
             listOf("krispmc.disabled", "krispmc.sdk", "krispmc.sdk.path").forEach { prop ->
                 val value = System.getProperty(prop)
                 if (value != null) {
