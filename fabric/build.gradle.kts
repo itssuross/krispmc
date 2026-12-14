@@ -19,9 +19,20 @@ dependencies {
 loom {
     runs {
         named("client") {
-            vmArg("--enable-native-access=ALL-UNNAMED")
+            vmArgs("--enable-native-access=ALL-UNNAMED")
+            listOf("krispmc.disabled", "krispmc.sdk", "krispmc.sdk.path").forEach { prop ->
+                val value = System.getProperty(prop)
+                if (value != null) {
+                    vmArgs("-D$prop=$value")
+                }
+            }
         }
     }
+}
+
+tasks.jar {
+    dependsOn(":core:classes")
+    from(project(":core").sourceSets.main.get().output)
 }
 
 tasks.processResources {
