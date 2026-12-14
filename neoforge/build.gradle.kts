@@ -13,9 +13,17 @@ base {
 neoForge {
     version = neoforgeVersion
 
+    mods {
+        create("krispmc") {
+            sourceSet(sourceSets.main.get())
+            sourceSet(project(":core").sourceSets.main.get())
+        }
+    }
+
     runs {
         create("client") {
             client()
+            loadedMods.add(mods.named("krispmc"))
             jvmArguments.add("--enable-native-access=ALL-UNNAMED")
             listOf("krispmc.disabled", "krispmc.sdk", "krispmc.sdk.path").forEach { prop ->
                 val value = System.getProperty(prop)
