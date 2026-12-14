@@ -14,8 +14,12 @@ bin/
 
 # Fabric / Loom
 run/
+**/run/
 .loom/
 out/
+
+# Release checksums
+krispmc-*-SHA256SUMS.txt
 
 # macOS
 .DS_Store
