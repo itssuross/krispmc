@@ -1,10 +1,9 @@
 # KrispMC Status
 
 ## Current Milestone
-- **M1 — Minecraft 26.3 & 26.4 Multi-Loader Release (`#3`)**: Complete.
-  - **Fabric**: Single self-contained `.jar` supporting `>=26.3 <27.0` (`KrispPreLaunch` + `PreferredGraphicsApiMixin`), verified binary-compatible across MC 26.3 & 26.4.
-  - **NeoForge**: `neoforge/` module (`KrispMixinPlugin` running during `Entrypoint.startup` before `Main.main()` + `PreferredGraphicsApiMixin` + `META-INF/neoforge.mods.toml`).
-  - **Self-Contained JARs & Docs**: Both release `.jar`s bundle `dev/krispmc/core/**`, `natives/macos-arm64/*`, `THIRD_PARTY_NOTICES.md`, and `LICENSE` (verified by `FabricJarContentsTest` and `NeoForgeJarContentsTest`), plus release-ready `README.md`.
+- **M1 — Multi-Loader Support & `v0.1.0` Release (`#3`, `#11`)**: Complete.
+  - **Live-Verified**: Both **Fabric** and **NeoForge** live-verified on Apple M4, macOS 26.7.3 (`arm64`), running `Vulkan 1.4.363 KosmicKrisp`.
+  - **Release `v0.1.0`**: Self-contained `krispmc-fabric-0.1.0.jar` and `krispmc-neoforge-0.1.0.jar` (bundling `dev/krispmc/core/**`, LunarG SDK `1.4.363.1` `arm64` KosmicKrisp + Vulkan Loader binaries, `manifest.sha256`, `THIRD_PARTY_NOTICES.md`, and `LICENSE`), plus macOS CI workflow (`.github/workflows/ci.yml`).
 
 ## Next Milestones
-- **M2 — Interactive Runtime Verification**: End-to-end client smoke test on macOS 26+ `arm64` for both Fabric and NeoForge (`26.3` & `26.4`).
+- **M2 — Post-Release Polish & Diagnostics**: Community feedback, shader/pipeline compatibility tracking, and loader/SDK update automation.
