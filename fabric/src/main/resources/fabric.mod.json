@@ -10,10 +10,16 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
+    "preLaunch": [
+      "dev.krispmc.fabric.KrispPreLaunch"
+    ],
     "client": [
       "dev.krispmc.fabric.KrispClientMod"
     ]
   },
+  "mixins": [
+    "krispmc.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": ">=${minecraft_version}",
