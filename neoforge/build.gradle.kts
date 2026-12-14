@@ -34,6 +34,25 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+val java25Launcher = javaToolchains.launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+tasks.withType<JavaExec>().configureEach {
+    javaLauncher.set(java25Launcher)
+}
+
+tasks.named("downloadAssets") {
+    val execProp = javaClass.methods.firstOrNull { it.name == "getJavaExecutable" && it.parameterCount == 0 }?.invoke(this)
+    when (execProp) {
+        is org.gradle.api.file.RegularFileProperty -> execProp.set(java25Launcher.map { it.executablePath })
+        is org.gradle.api.provider.Property<*> -> {
+            @Suppress("UNCHECKED_CAST")
+            (execProp as org.gradle.api.provider.Property<String>).set(java25Launcher.map { it.executablePath.asFile.absolutePath })
+        }
+    }
+}
+
 tasks.processResources {
     inputs.property("mod_version", project.version)
     filesMatching("META-INF/neoforge.mods.toml") {
