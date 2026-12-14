@@ -1,10 +1,10 @@
 # KrispMC Status
 
 ## Current Milestone
-- **M0 — KosmicKrisp + Vulkan Loader Swap (`#1`)**: Complete.
-  - `scripts/fetch-kosmickrisp.sh` + `:core:fetchNatives` fetch and verify signed `arm64` `libvulkan.1.dylib`, `libvulkan_kosmickrisp.dylib`, and `libkosmickrisp_icd.json` from the latest LunarG macOS Vulkan SDK (gitignored, packaged into JAR resources).
-  - `core/`: `KrispConfig`, `KrispNativeEnv` (Java 25 FFM `setenv`/`unsetenv`/`getenv`), `KrispExtractor` (SHA-256 verification + absolute `library_path` ICD rewrite), and `KrispBootstrap` with clean fallback to MoltenVK.
-  - `fabric/`: `KrispPreLaunch` (`PreLaunchEntrypoint`) + `PreferredGraphicsApiMixin` (promotes `VulkanBackend` on `DEFAULT` when active).
+- **M1 — Minecraft 26.3 & 26.4 Multi-Loader Release (`#3`)**: Complete.
+  - **Fabric**: Single self-contained `.jar` supporting `>=26.3 <27.0` (`KrispPreLaunch` + `PreferredGraphicsApiMixin`), verified binary-compatible across MC 26.3 & 26.4.
+  - **NeoForge**: `neoforge/` module (`KrispMixinPlugin` running during `Entrypoint.startup` before `Main.main()` + `PreferredGraphicsApiMixin` + `META-INF/neoforge.mods.toml`).
+  - **Self-Contained JARs & Docs**: Both release `.jar`s bundle `dev/krispmc/core/**`, `natives/macos-arm64/*`, `THIRD_PARTY_NOTICES.md`, and `LICENSE` (verified by `FabricJarContentsTest` and `NeoForgeJarContentsTest`), plus release-ready `README.md`.
 
 ## Next Milestones
-- **M1 — Runtime Verification & Diagnostics**: Interactive client launch on macOS 26+ `arm64`, Vulkan device/renderer verification, and shader/pipeline compatibility notes.
+- **M2 — Interactive Runtime Verification**: End-to-end client smoke test on macOS 26+ `arm64` for both Fabric and NeoForge (`26.3` & `26.4`).

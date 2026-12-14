@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[12,)"
+license="MIT"
+
+[[mods]]
+modId="krispmc"
+version="${mod_version}"
+displayName="KrispMC"
+authors="KrispMC Contributors"
+description='''Swap Minecraft 26.3+ macOS Vulkan backend from MoltenVK to KosmicKrisp.'''
+
+[[mixins]]
+config="krispmc.mixins.json"
+
+[[dependencies.krispmc]]
+modId="neoforge"
+type="required"
+versionRange="[26.3,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.krispmc]]
+modId="minecraft"
+type="required"
+versionRange="[26.3,27.0)"
+ordering="NONE"
+side="CLIENT"
