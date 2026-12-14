@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "krispmc",
+  "version": "${version}",
+  "name": "KrispMC",
+  "description": "Swap Minecraft 26.3+ macOS Vulkan backend from MoltenVK to KosmicKrisp.",
+  "authors": [
+    "KrispMC Contributors"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.krispmc.fabric.KrispClientMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": ">=${minecraft_version}",
+    "java": ">=25"
+  }
+}
