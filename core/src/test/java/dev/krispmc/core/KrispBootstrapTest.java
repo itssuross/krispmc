@@ -21,6 +21,7 @@ class KrispBootstrapTest {
         KrispNativeEnv.unsetenv(KrispBootstrap.ENV_VK_DRIVER_FILES);
         KrispNativeEnv.unsetenv(KrispBootstrap.ENV_VK_ICD_FILENAMES);
         System.clearProperty(KrispBootstrap.LWJGL_VULKAN_LIBNAME_PROP);
+        org.lwjgl.system.Configuration.VULKAN_LIBRARY_NAME.set(null);
     }
 
     @Test
@@ -65,5 +66,33 @@ class KrispBootstrapTest {
         assertTrue(loaded.disabled());
         assertTrue(loaded.useSdk());
         assertEquals("/from/file", loaded.sdkPath());
+    }
+
+    @Test
+    void updatesLwjglConfigurationReflectivelyOnSuccess(@TempDir Path tempDir) throws IOException {
+        Path libDir = Files.createDirectories(tempDir.resolve("lib"));
+        Path icdDir = Files.createDirectories(tempDir.resolve("share/vulkan/icd.d"));
+        Path libVulkan = Files.writeString(libDir.resolve(KrispExtractor.LIB_VULKAN), "stub");
+        Path icdJson = Files.writeString(icdDir.resolve(KrispExtractor.ICD_JSON), "{}");
+
+        KrispConfig sdkConfig = new KrispConfig(false, true, tempDir.toString());
+        assertTrue(KrispBootstrap.init(sdkConfig, true));
+        assertTrue(KrispBootstrap.isActive());
+        assertEquals(libVulkan.toAbsolutePath().toString(),
+                org.lwjgl.system.Configuration.VULKAN_LIBRARY_NAME.get());
+        assertEquals(libVulkan.toAbsolutePath().toString(),
+                System.getProperty(KrispBootstrap.LWJGL_VULKAN_LIBNAME_PROP));
+        assertEquals(icdJson.toAbsolutePath().toString(),
+                KrispNativeEnv.getenv(KrispBootstrap.ENV_VK_DRIVER_FILES));
+    }
+
+    @Test
+    void restoresLwjglConfigurationOnFailure(@TempDir Path tempDir) {
+        org.lwjgl.system.Configuration.VULKAN_LIBRARY_NAME.set("MoltenVK");
+        KrispConfig missingSdk = new KrispConfig(false, true, tempDir.resolve("missing").toString());
+
+        assertFalse(KrispBootstrap.init(missingSdk, true));
+        assertFalse(KrispBootstrap.isActive());
+        assertEquals("MoltenVK", org.lwjgl.system.Configuration.VULKAN_LIBRARY_NAME.get());
     }
 }
