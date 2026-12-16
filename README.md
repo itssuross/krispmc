@@ -14,9 +14,19 @@
 
 1. Download the release `.jar` for your loader (`krispmc-fabric-*.jar` or `krispmc-neoforge-*.jar`).
 2. Drop it into your Minecraft `mods/` folder.
-3. Launch Minecraft. On macOS 26+ `arm64`, KrispMC extracts the bundled signed `libvulkan.1.dylib`, `libvulkan_kosmickrisp.dylib`, and `libkosmickrisp_icd.json` into `~/.cache/krispmc/<sha256>/`, verifies SHA-256 checksums, updates `VK_DRIVER_FILES` / `VK_ICD_FILENAMES` via Java 25 FFM `setenv()`, points LWJGL's `org.lwjgl.vulkan.libname` at `libvulkan.1.dylib`, and promotes `VulkanBackend` on `DEFAULT` graphics API.
+3. Launch Minecraft. On macOS 26+ `arm64`, KrispMC extracts the bundled signed `libvulkan.1.dylib`, `libvulkan_kosmickrisp.dylib`, and `libkosmickrisp_icd.json` into `~/.cache/krispmc/<manifest-prefix>/`, verifies SHA-256 checksums, updates `VK_DRIVER_FILES` / `VK_ICD_FILENAMES` via Java 25 FFM `setenv()`, points LWJGL's `org.lwjgl.vulkan.libname` at `libvulkan.1.dylib`, and promotes `VulkanBackend` on `DEFAULT` graphics API.
 
 On any unsupported host or initialization error, KrispMC logs a warning, clears its overrides, and falls back cleanly to vanilla MoltenVK.
+
+## Native Cache
+
+KrispMC extracts its bundled natives into `~/.cache/krispmc/<manifest-prefix>/`, where `<manifest-prefix>` is the first 12 hex characters of the SHA-256 of the bundled `manifest.sha256`. If that directory is not writable, it uses `krispmc-cache/<manifest-prefix>/` under `java.io.tmpdir` instead.
+
+A release that bundles different natives gets a new directory, and old directories are **never pruned automatically**, so one directory accumulates per bundled native set. They are safe to delete while Minecraft is not running; KrispMC re-extracts and re-verifies the files it needs on the next launch:
+
+```bash
+rm -rf ~/.cache/krispmc
+```
 
 ## Configuration & JVM Overrides
 
