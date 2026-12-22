@@ -1,33 +1,24 @@
 # KrispMC
 
-Minecraft 26.3+ Fabric mod replacing MoltenVK with KosmicKrisp (Mesa Vulkan-on-Metal) on macOS.
+KrispMC is a client-side Fabric and NeoForge mod that selects Mesa KosmicKrisp (Vulkan-on-Metal) in place of macOS MoltenVK. The supported host target is macOS 26+ on Apple Silicon; the build uses Java 25. The README declares Minecraft 26.3 and 26.4 support; Gradle currently builds against 26.3. Treat declared compatibility as distinct from verified runtime support.
 
-## Platform Floor
-- OS: macOS 26+ (Tahoe) on Apple Silicon (`arm64` only)
-- JDK: Java 25 (LTS) with `--enable-native-access=ALL-UNNAMED`
-- Target: Minecraft 26.3 & 26.4 (Fabric Loader 0.20.1, Fabric Loom 1.20.2)
+## Architecture and invariants
 
-## Module Structure
-- `core/`: Pure Java 25 library (no Minecraft/Fabric dependencies, JUnit 5). Holds platform detection, ICD manifest generation, and native library discovery/loading logic.
-- `fabric/`: Fabric mod entrypoint, Mixins (when added), and Loom integration depending on `core/`.
+- `core/` owns platform/config detection, early bootstrap, native extraction and environment setup. Keep it independent of Minecraft, LWJGL and loader APIs; its LWJGL interaction is reflective.
+- `fabric/` uses a pre-launch entrypoint; `neoforge/` initializes via a Mixin plugin. Both include graphics-backend Mixins and depend on `core/`. Bootstrap must run before Minecraft/LWJGL binds Vulkan, including `VK.create()`.
+- Activate KosmicKrisp only when required platform, configuration and runtime conditions are satisfied. Preserve vanilla behavior on unsupported platforms; if initialization fails before Vulkan binding on macOS, preserve or restore vanilla MoltenVK behavior and prior overrides. Do not promise recovery after native Vulkan initialization.
+- Respect explicit graphics backend selections; only change default selection when appropriate. Preserve compatibility with other mods wherever feasible, including their backend choices and existing state.
+- Before changing Mixins or reflection, verify relevant Minecraft and LWJGL class and method signatures against the actual resolved version's mapped jars or installed declarations (for example with `javap`). Check initialization order for both loaders.
+- The build fetches signed LunarG SDK natives; extraction verifies bundled hashes. Preserve provenance, integrity checks, licenses and reproducibility when changing native dependencies. Do not assume archive verification or version pinning already exists; document any remaining limitations accurately. Do not commit native binaries or build outputs.
+- Evaluate future Minecraft support by inspecting whether its native Vulkan rendering infrastructure exists and is compatible, not by version number alone. Document tested versions and conditions separately from declared compatibility.
 
-## Build & Verification Commands
-- Run core tests and compile Fabric mod:
-  `./gradlew :core:test :fabric:compileJava --rerun-tasks`
-- Run full verification:
-  `./gradlew check`
-- Launch Fabric client (macOS arm64):
-  `./gradlew :fabric:runClient`
+## Verification
 
-## Coding & Architecture Rules
-- Keep `core/` free of Minecraft, LWJGL, and Fabric API imports so it remains fast-testable with JUnit 5.
-- Pass `--enable-native-access=ALL-UNNAMED` in test and client JVM args for FFM (`java.lang.foreign`) usage.
-- Verify real class/method signatures in Loom-mapped jars via `javap` before writing Mixins or reflection.
-- Never commit secrets, binaries, or build outputs.
+- Choose focused tests for the affected modules, e.g. `./gradlew :core:test` for core changes. Core tests and client runs using FFM need `--enable-native-access=ALL-UNNAMED`; the existing core test and loader client configurations supply it.
+- Both-loader build and test verification: `./gradlew :core:test :fabric:build :neoforge:build`. Full Gradle verification: `./gradlew check`. Builds can fetch native SDK artifacts.
+- CI runs the both-loader command above on `macos-15` with Java 25. Report CI results separately from local checks.
+- Runtime behavior requires physical supported macOS Apple Silicon hardware and appropriate Minecraft/loader versions; record the actual hardware, OS, versions, backend and outcome. Compilation, CI, and declared compatibility do not establish runtime support.
 
-## GitHub Workflow
-- Every milestone or feature MUST follow:
-  1. Create or reference a GitHub issue (`gh issue create` / `gh issue list`).
-  2. Branch from `main` (`git checkout -b feat/<issue>-<slug>`).
-  3. Implement, run `./gradlew :core:test :fabric:compileJava --rerun-tasks`, and commit with Conventional Commits referencing `#<issue>`.
-  4. Push branch, open a PR (`gh pr create`), verify checks pass, and merge via `gh pr merge`.
+## GitHub workflow
+
+For a feature or milestone, reference or create an appropriate issue, work on a dedicated branch, use Conventional Commits referencing the issue, and open a PR describing verification and known limitations. The mission's explicit authorization governs which Git and GitHub actions may be performed; this workflow alone does not authorize them. Never merge without explicit approval.
