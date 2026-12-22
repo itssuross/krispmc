@@ -7,6 +7,7 @@ public final class Configuration<T> {
     public static final Configuration<String> VULKAN_LIBRARY_NAME = new Configuration<>();
 
     private T value;
+    private Runnable afterNextSet;
 
     public T get() {
         return value;
@@ -14,5 +15,14 @@ public final class Configuration<T> {
 
     public void set(T value) {
         this.value = value;
+        Runnable callback = afterNextSet;
+        afterNextSet = null;
+        if (callback != null) {
+            callback.run();
+        }
+    }
+
+    public void afterNextSet(Runnable callback) {
+        afterNextSet = callback;
     }
 }

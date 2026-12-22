@@ -23,6 +23,9 @@ public final class KrispBootstrap {
     }
 
     public static synchronized boolean init() {
+        if (active) {
+            return true;
+        }
         return init(KrispConfig.load(), KrispPlatform.isSupportedHost(), resolveLwjglClassLoader());
     }
 
@@ -31,6 +34,9 @@ public final class KrispBootstrap {
     }
 
     static synchronized boolean init(KrispConfig config, boolean supportedHost, ClassLoader lwjglLoader) {
+        if (active) {
+            return true;
+        }
         if (!supportedHost) {
             LOGGER.log(System.Logger.Level.INFO,
                     "KrispMC inactive: host does not meet macOS 26+ arm64 floor.");
