@@ -12,6 +12,7 @@ base {
 
 neoForge {
     version = neoforgeVersion
+    addModdingDependenciesTo(sourceSets.test.get())
 
     mods {
         create("krispmc") {
