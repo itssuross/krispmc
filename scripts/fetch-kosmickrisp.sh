@@ -1,23 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OUT_ROOT="${1:-core/build/krispmc-natives}"
-OUT_DIR="${OUT_ROOT}/natives/macos-arm64"
-MANIFEST="${OUT_DIR}/manifest.sha256"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_PATH="${SCRIPT_DIR}/fetch-kosmickrisp.sh"
+SDK_VERSION="${VULKAN_SDK_VERSION-$(awk -F= '$1 == "vulkan_sdk_version" { print substr($0, index($0, "=") + 1) }' "${SCRIPT_DIR}/../gradle.properties")}"
+if [[ ! "${SDK_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "ERROR: Vulkan SDK version must contain four dot-separated numbers." >&2
+    exit 1
+fi
 
-if [[ -f "${MANIFEST}" ]] && (cd "${OUT_DIR}" && shasum -a 256 -c manifest.sha256 >/dev/null 2>&1); then
-    echo "KosmicKrisp natives already present and verified in ${OUT_DIR}; skipping download."
+OUT_ROOT="${1:-core/build/krispmc-natives}"
+OUT_ROOT="${OUT_ROOT%/}"
+OUT_DIR="${OUT_ROOT}/natives/macos-arm64"
+CACHE_METADATA="${OUT_ROOT}.sdk-cache"
+NATIVE_FILES=(libvulkan.1.dylib libvulkan_kosmickrisp.dylib libkosmickrisp_icd.json THIRD_PARTY_NOTICES.md)
+
+cache_metadata() {
+    printf '%s\n' "${SDK_VERSION}" &&
+        shasum -a 256 < "${SCRIPT_PATH}" &&
+        shasum -a 256 < "$1/manifest.sha256"
+}
+
+if [[ -f "${CACHE_METADATA}" && -f "${OUT_DIR}/manifest.sha256" ]] &&
+    metadata="$(cache_metadata "${OUT_DIR}")" &&
+    cmp -s "${CACHE_METADATA}" <(printf '%s\n' "${metadata}") &&
+    actual_manifest="$(cd "${OUT_DIR}" && shasum -a 256 "${NATIVE_FILES[@]}" 2>/dev/null)" &&
+    cmp -s "${OUT_DIR}/manifest.sha256" <(printf '%s\n' "${actual_manifest}"); then
+    echo "KosmicKrisp natives (${SDK_VERSION}) already present and verified in ${OUT_DIR}; skipping download."
     exit 0
 fi
 
 TMPD="$(mktemp -d)"
-trap 'rm -rf "${TMPD}"' EXIT
-
-SDK_VERSION="$(curl -fsSL https://vulkan.lunarg.com/sdk/latest/mac.txt | tr -d '[:space:]')"
-if [[ -z "${SDK_VERSION}" ]]; then
-    echo "ERROR: Failed to resolve latest LunarG macOS Vulkan SDK version." >&2
-    exit 1
-fi
+STAGING=""
+trap 'rm -rf "${TMPD}" "${STAGING}"' EXIT
+trap 'exit 1' HUP INT TERM
 
 SDK_URL="https://sdk.lunarg.com/sdk/download/${SDK_VERSION}/mac/vulkansdk-macos-${SDK_VERSION}.zip"
 echo "Fetching LunarG macOS Vulkan SDK ${SDK_VERSION} from ${SDK_URL}..."
@@ -49,14 +65,16 @@ REAL_VULKAN="$(realpath "${SRC_VULKAN}")"
 REAL_KOSMIC="$(realpath "${SRC_KOSMIC}")"
 REAL_ICD="$(realpath "${SRC_ICD}")"
 
-mkdir -p "${OUT_DIR}"
-cp -f "${REAL_VULKAN}" "${OUT_DIR}/libvulkan.1.dylib"
-cp -f "${REAL_KOSMIC}" "${OUT_DIR}/libvulkan_kosmickrisp.dylib"
-cp -f "${REAL_ICD}" "${OUT_DIR}/libkosmickrisp_icd.json"
-chmod 755 "${OUT_DIR}/libvulkan.1.dylib" "${OUT_DIR}/libvulkan_kosmickrisp.dylib"
-chmod 644 "${OUT_DIR}/libkosmickrisp_icd.json"
+OUT_PARENT="$(dirname "${OUT_ROOT}")"
+mkdir -p "${OUT_PARENT}"
+STAGING="$(mktemp -d "${OUT_PARENT}/.krispmc-natives.XXXXXX")"
+cp -f "${REAL_VULKAN}" "${STAGING}/libvulkan.1.dylib"
+cp -f "${REAL_KOSMIC}" "${STAGING}/libvulkan_kosmickrisp.dylib"
+cp -f "${REAL_ICD}" "${STAGING}/libkosmickrisp_icd.json"
+chmod 755 "${STAGING}/libvulkan.1.dylib" "${STAGING}/libvulkan_kosmickrisp.dylib"
+chmod 644 "${STAGING}/libkosmickrisp_icd.json"
 
-for dylib in "${OUT_DIR}/libvulkan.1.dylib" "${OUT_DIR}/libvulkan_kosmickrisp.dylib"; do
+for dylib in "${STAGING}/libvulkan.1.dylib" "${STAGING}/libvulkan_kosmickrisp.dylib"; do
     ARCH_INFO="$(file "${dylib}")"
     if [[ "${ARCH_INFO}" != *"arm64"* ]]; then
         echo "ERROR: ${dylib} is not arm64: ${ARCH_INFO}" >&2
@@ -65,7 +83,7 @@ for dylib in "${OUT_DIR}/libvulkan.1.dylib" "${OUT_DIR}/libvulkan_kosmickrisp.dy
     codesign -v "${dylib}"
 done
 
-cat > "${OUT_DIR}/THIRD_PARTY_NOTICES.md" <<EOF
+cat > "${STAGING}/THIRD_PARTY_NOTICES.md" <<EOF
 # Third-Party Notices
 
 Bundled macOS \`arm64\` binaries extracted from LunarG Vulkan SDK ${SDK_VERSION}.
@@ -80,12 +98,17 @@ Bundled macOS \`arm64\` binaries extracted from LunarG Vulkan SDK ${SDK_VERSION}
 EOF
 
 (
-    cd "${OUT_DIR}"
-    shasum -a 256 \
-        libvulkan.1.dylib \
-        libvulkan_kosmickrisp.dylib \
-        libkosmickrisp_icd.json \
-        THIRD_PARTY_NOTICES.md > manifest.sha256
+    cd "${STAGING}"
+    shasum -a 256 "${NATIVE_FILES[@]}" > manifest.sha256
 )
+
+cache_metadata "${STAGING}" > "${STAGING}/sdk-cache"
+mkdir -p "${OUT_DIR}"
+# Invalidate the old marker before publishing; publish the new marker last.
+rm -f "${CACHE_METADATA}"
+for native_file in "${NATIVE_FILES[@]}" manifest.sha256; do
+    mv -f "${STAGING}/${native_file}" "${OUT_DIR}/${native_file}"
+done
+mv -f "${STAGING}/sdk-cache" "${CACHE_METADATA}"
 
 echo "KosmicKrisp natives (${SDK_VERSION}) ready in ${OUT_DIR}."

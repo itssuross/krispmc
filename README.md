@@ -34,6 +34,18 @@ You can override behavior via JVM arguments or `config/krispmc.properties`:
 ./gradlew :core:fetchNatives :core:test :fabric:build :neoforge:build
 ```
 
+Gradle and CI use the `vulkan_sdk_version` pin in [gradle.properties](gradle.properties).
+To override it for a Gradle build, pass `-Pvulkan_sdk_version=<version>`; Gradle
+passes its selected version to the fetch script, replacing any inherited
+`VULKAN_SDK_VERSION`. When running `bash scripts/fetch-kosmickrisp.sh` directly,
+set `VULKAN_SDK_VERSION` to override the repository pin. Versions must have four
+dot-separated numeric components.
+
+The fetch script reuses natives only if its build-local cache metadata matches
+the selected SDK and fetch script, and the packaged file checksums still match.
+Changing versions or using a cache without matching metadata triggers a fresh
+fetch. The metadata is not packaged in either mod JAR.
+
 ## Third-Party Credits & Licenses
 
 - **KrispMC**: [MIT License](LICENSE)
