@@ -1,3 +1,5 @@
+import net.neoforged.nfrtgradle.DownloadAssets
+
 plugins {
     id("net.neoforged.moddev") version "2.0.150"
 }
@@ -51,15 +53,9 @@ tasks.withType<JavaExec>().configureEach {
     javaLauncher.set(java25Launcher)
 }
 
-tasks.named("downloadAssets") {
-    val execProp = javaClass.methods.firstOrNull { it.name == "getJavaExecutable" && it.parameterCount == 0 }?.invoke(this)
-    when (execProp) {
-        is org.gradle.api.file.RegularFileProperty -> execProp.set(java25Launcher.map { it.executablePath })
-        is org.gradle.api.provider.Property<*> -> {
-            @Suppress("UNCHECKED_CAST")
-            (execProp as org.gradle.api.provider.Property<String>).set(java25Launcher.map { it.executablePath.asFile.absolutePath })
-        }
-    }
+// ModDevGradle defaults the asset downloader to Java 21, independently of JavaExec tasks.
+tasks.named<DownloadAssets>("downloadAssets") {
+    javaExecutable.set(java25Launcher.map { it.executablePath.asFile.absolutePath })
 }
 
 tasks.processResources {
