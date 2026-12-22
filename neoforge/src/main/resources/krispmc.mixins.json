@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "dev.krispmc.neoforge.mixin",
+  "package": "dev.krispmc.mixin",
   "plugin": "dev.krispmc.neoforge.KrispMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [

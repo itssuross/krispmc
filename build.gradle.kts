@@ -29,3 +29,14 @@ subprojects {
         options.release.set(25)
     }
 }
+
+configure(listOf(project(":fabric"), project(":neoforge"))) {
+    sourceSets {
+        main {
+            java.srcDir(rootProject.file("common/src/main/java"))
+        }
+        test {
+            java.srcDir(rootProject.file("common/src/test/java"))
+        }
+    }
+}

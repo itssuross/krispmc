@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "dev.krispmc.fabric.mixin",
+  "package": "dev.krispmc.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "PreferredGraphicsApiMixin"
