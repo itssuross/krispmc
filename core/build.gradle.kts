@@ -5,6 +5,7 @@ plugins {
 val junitVersion = providers.gradleProperty("junit_version").get()
 val vulkanSdkVersion = providers.gradleProperty("vulkan_sdk_version").get()
 val fetchNativesScript = rootProject.layout.projectDirectory.file("scripts/fetch-kosmickrisp.sh")
+val vulkanSdkChecksums = rootProject.layout.projectDirectory.file("scripts/vulkan-sdk-macos.sha256")
 val nativesDir = layout.buildDirectory.dir("krispmc-natives")
 
 dependencies {
@@ -21,6 +22,7 @@ val fetchNatives = tasks.register<Exec>("fetchNatives") {
     environment("VULKAN_SDK_VERSION", vulkanSdkVersion)
     inputs.property("vulkanSdkVersion", vulkanSdkVersion)
     inputs.file(fetchNativesScript).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(vulkanSdkChecksums).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(nativesDir)
     outputs.file(layout.buildDirectory.file("krispmc-natives.sdk-cache"))
 }

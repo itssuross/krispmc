@@ -41,10 +41,34 @@ passes its selected version to the fetch script, replacing any inherited
 set `VULKAN_SDK_VERSION` to override the repository pin. Versions must have four
 dot-separated numeric components.
 
-The fetch script reuses natives only if its build-local cache metadata matches
-the selected SDK and fetch script, and the packaged file checksums still match.
-Changing versions or using a cache without matching metadata triggers a fresh
-fetch. The metadata is not packaged in either mod JAR.
+Each selected version must have exactly one reviewed `version=sha256` entry in
+[`scripts/vulkan-sdk-macos.sha256`](scripts/vulkan-sdk-macos.sha256), including
+local overrides. The fetch script requires a 64-character lowercase hex digest
+before checking the cache or making a download. It hashes the downloaded ZIP
+and aborts on a mismatch before unzipping or running the installer.
+
+To update the SDK pin or add a locally trusted override:
+
+1. Get the expected SHA-256 from [LunarG's Vulkan SDK downloads](https://vulkan.lunarg.com/sdk/home/)
+   or the [version-specific checksum API](https://vulkan.lunarg.com/content/view/latest-sdk-version-api).
+   Check the API response's version, platform (`mac`), and exact archive filename.
+   For example, see the [checksum record for 1.4.363.1](https://sdk.lunarg.com/sdk/sha/1.4.363.1/mac/vulkansdk-macos-1.4.363.1.zip.json).
+   Do not use a digest calculated only from the downloaded archive as the expected value.
+2. Add the reviewed digest to the checksum file. For a pin update, also change
+   `vulkan_sdk_version` in `gradle.properties` and submit both changes for review.
+3. Run `bash scripts/fetch-kosmickrisp.sh <new-output-dir>` on macOS to verify a
+   fresh download. For an override, set `VULKAN_SDK_VERSION` for that command.
+
+Gradle tracks the checksum file as a task input. The fetch script only reuses
+natives if the local cache records the selected version, expected archive digest,
+and fetch-script hash, and the packaged files still match their manifest.
+Changing the expected digest or using legacy cache metadata forces a fresh fetch.
+The cache metadata is not packaged in either mod JAR.
+
+The pinned digest checks that the ZIP matches the reviewed bytes. It does not
+authenticate LunarG as the publisher, protect against compromise of the archive
+and checksum before review, or independently authenticate a writable local cache.
+The existing native architecture, code-signature and file integrity checks still apply.
 
 ## Third-Party Credits & Licenses
 

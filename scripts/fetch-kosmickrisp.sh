@@ -9,6 +9,21 @@ if [[ ! "${SDK_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     exit 1
 fi
 
+CHECKSUMS="${SCRIPT_DIR}/vulkan-sdk-macos.sha256"
+if ! EXPECTED_SHA256="$(awk -F= -v version="${SDK_VERSION}" '
+    $1 == version {
+        digest = substr($0, index($0, "=") + 1)
+        matches++
+    }
+    END {
+        if (matches != 1) exit 1
+        print digest
+    }
+' "${CHECKSUMS}")" || [[ ! "${EXPECTED_SHA256}" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "ERROR: Expected exactly one valid SHA-256 for macOS Vulkan SDK ${SDK_VERSION} in ${CHECKSUMS}." >&2
+    exit 1
+fi
+
 OUT_ROOT="${1:-core/build/krispmc-natives}"
 OUT_ROOT="${OUT_ROOT%/}"
 OUT_DIR="${OUT_ROOT}/natives/macos-arm64"
@@ -16,7 +31,7 @@ CACHE_METADATA="${OUT_ROOT}.sdk-cache"
 NATIVE_FILES=(libvulkan.1.dylib libvulkan_kosmickrisp.dylib libkosmickrisp_icd.json THIRD_PARTY_NOTICES.md)
 
 cache_metadata() {
-    printf '%s\n' "${SDK_VERSION}" &&
+    printf '%s\n' "${SDK_VERSION}" "${EXPECTED_SHA256}" &&
         shasum -a 256 < "${SCRIPT_PATH}" &&
         shasum -a 256 < "$1/manifest.sha256"
 }
@@ -38,6 +53,18 @@ trap 'exit 1' HUP INT TERM
 SDK_URL="https://sdk.lunarg.com/sdk/download/${SDK_VERSION}/mac/vulkansdk-macos-${SDK_VERSION}.zip"
 echo "Fetching LunarG macOS Vulkan SDK ${SDK_VERSION} from ${SDK_URL}..."
 curl -fsSL -o "${TMPD}/sdk.zip" "${SDK_URL}"
+
+if ! archive_checksum="$(shasum -a 256 < "${TMPD}/sdk.zip")"; then
+    echo "ERROR: Could not hash the macOS Vulkan SDK ${SDK_VERSION} archive." >&2
+    exit 1
+fi
+actual_sha256="${archive_checksum%% *}"
+if [[ "${actual_sha256}" != "${EXPECTED_SHA256}" ]]; then
+    echo "ERROR: SHA-256 mismatch for the macOS Vulkan SDK ${SDK_VERSION} archive." >&2
+    echo "  Expected: ${EXPECTED_SHA256}" >&2
+    echo "  Actual:   ${actual_sha256}" >&2
+    exit 1
+fi
 
 unzip -q "${TMPD}/sdk.zip" -d "${TMPD}/installer"
 INSTALLER_BIN="$(find "${TMPD}/installer" -maxdepth 4 -type f -path "*/Contents/MacOS/vulkansdk-macOS-*" | head -n 1)"
