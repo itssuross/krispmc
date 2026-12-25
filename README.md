@@ -16,7 +16,16 @@
 2. Drop it into your Minecraft `mods/` folder.
 3. Launch Minecraft. On macOS 26+ `arm64`, KrispMC extracts the bundled signed `libvulkan.1.dylib`, `libvulkan_kosmickrisp.dylib`, and `libkosmickrisp_icd.json` into `~/.cache/krispmc/<sha256>/`, verifies SHA-256 checksums, updates `VK_DRIVER_FILES` / `VK_ICD_FILENAMES` via Java 25 FFM `setenv()`, points LWJGL's `org.lwjgl.vulkan.libname` at `libvulkan.1.dylib`, and promotes `VulkanBackend` on `DEFAULT` graphics API.
 
-On any unsupported host or initialization error, KrispMC logs a warning, clears its overrides, and falls back cleanly to vanilla MoltenVK.
+On unsupported hosts or when disabled, KrispMC leaves Vulkan overrides and graphics backend selection alone. If pre-binding setup fails, it reports the failure and restores any overrides it attempted to change. If restoration is incomplete, KrispMC leaves backend promotion disabled, reports the affected overrides, and will not retry in that JVM. Restart the game in that case. A successful setup message does not identify the renderer or driver Minecraft ultimately uses.
+
+Java 25 normally permits ungranted native access with a warning. With
+`--illegal-native-access=deny`, KrispMC needs a grant that applies to its
+module. Fabric runs it in an unnamed module (`--enable-native-access=ALL-UNNAMED`).
+NeoForge 26.3's FancyModLoader puts the installed mod in a named `krispmc`
+module in a child layer. `ALL-UNNAMED` does not cover it, and the Java launcher
+cannot grant that late-created module access by name. With this loader under
+strict denial, KrispMC stays inactive; this does not grant native access to
+other dependencies.
 
 ## Configuration & JVM Overrides
 
@@ -24,9 +33,15 @@ You can override behavior via JVM arguments or `config/krispmc.properties`:
 
 | Property | Config Key | Description |
 |---|---|---|
-| `-Dkrispmc.disabled=true` | `disabled=true` | Disable KrispMC and use vanilla MoltenVK / default backend selection. |
+| `-Dkrispmc.disabled=true` | `disabled=true` | Disable KrispMC without changing Vulkan overrides or backend selection. |
 | `-Dkrispmc.sdk=true` | `sdk=true` | Load `libvulkan.1.dylib` and `libkosmickrisp_icd.json` from `$VULKAN_SDK` instead of bundled binaries. |
 | `-Dkrispmc.sdk.path=/path/to/sdk` | `sdk.path=/path/to/sdk` | Load from an explicit LunarG Vulkan SDK directory. |
+
+The file is optional and is read only from the loader's selected instance.
+JVM arguments take precedence; an explicit JVM disable skips the file entirely.
+Boolean settings accept `true` or `false` (case-insensitive, ignoring surrounding
+space). An unreadable or malformed file, or an invalid effective boolean,
+leaves KrispMC inactive rather than guessing.
 
 ## Building from Source
 

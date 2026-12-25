@@ -49,4 +49,7 @@ tasks.test {
     dependsOn(testFetchNatives)
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    doFirst {
+        systemProperty("krispmc.testClasspath", classpath.asPath)
+    }
 }

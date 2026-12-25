@@ -7,6 +7,8 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
@@ -36,19 +38,23 @@ public final class KrispNativeEnv {
     }
 
     public static void setenv(String name, String value) {
+        setenv(name, value, StandardCharsets.UTF_8);
+    }
+
+    private static void setenv(String name, String value, Charset charset) {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(value, "value");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment cName = arena.allocateFrom(name);
-            MemorySegment cValue = arena.allocateFrom(value);
+            MemorySegment cValue = arena.allocateFrom(value, charset);
             int rc = (int) SETENV.invokeExact(cName, cValue, 1);
             if (rc != 0) {
-                throw new IllegalStateException("setenv(" + name + ") failed with code " + rc);
+                throw new NativeEnvironmentException("setenv(" + name + ") failed with code " + rc);
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {
-            throw new IllegalStateException("Failed to invoke native setenv for " + name, t);
+            throw new AssertionError("Unexpected checked exception from setenv", t);
         }
     }
 
@@ -58,16 +64,33 @@ public final class KrispNativeEnv {
             MemorySegment cName = arena.allocateFrom(name);
             int rc = (int) UNSETENV.invokeExact(cName);
             if (rc != 0) {
-                throw new IllegalStateException("unsetenv(" + name + ") failed with code " + rc);
+                throw new NativeEnvironmentException("unsetenv(" + name + ") failed with code " + rc);
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {
-            throw new IllegalStateException("Failed to invoke native unsetenv for " + name, t);
+            throw new AssertionError("Unexpected checked exception from unsetenv", t);
         }
     }
 
     public static String getenv(String name) {
+        return getenv(name, StandardCharsets.UTF_8);
+    }
+
+    // Keep every original byte, even when the inherited value is not valid UTF-8.
+    static String snapshot(String name) {
+        return getenv(name, StandardCharsets.ISO_8859_1);
+    }
+
+    static void restore(String name, String value) {
+        if (value == null) {
+            unsetenv(name);
+        } else {
+            setenv(name, value, StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    private static String getenv(String name, Charset charset) {
         Objects.requireNonNull(name, "name");
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment cName = arena.allocateFrom(name);
@@ -75,11 +98,17 @@ public final class KrispNativeEnv {
             if (result.equals(MemorySegment.NULL)) {
                 return null;
             }
-            return result.reinterpret(Long.MAX_VALUE).getString(0);
-        } catch (RuntimeException e) {
+            return result.reinterpret(Long.MAX_VALUE).getString(0, charset);
+        } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {
-            throw new IllegalStateException("Failed to invoke native getenv for " + name, t);
+            throw new AssertionError("Unexpected checked exception from getenv", t);
+        }
+    }
+
+    static final class NativeEnvironmentException extends IllegalStateException {
+        private NativeEnvironmentException(String message) {
+            super(message);
         }
     }
 }
