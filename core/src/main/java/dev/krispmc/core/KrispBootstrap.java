@@ -22,11 +22,17 @@ public final class KrispBootstrap {
     private KrispBootstrap() {
     }
 
-    public static synchronized boolean init() {
+    public static synchronized boolean init(Path configDirectory) {
         if (active) {
             return true;
         }
-        return init(KrispConfig.load(), KrispPlatform.isSupportedHost(), resolveLwjglClassLoader());
+        if (configDirectory == null || !configDirectory.isAbsolute()) {
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "KrispMC inactive: loader did not provide an absolute instance config directory.");
+            return false;
+        }
+        KrispConfig config = KrispConfig.load(configDirectory.resolve("krispmc.properties"), System.getProperties());
+        return init(config, KrispPlatform.isSupportedHost(), resolveLwjglClassLoader());
     }
 
     static synchronized boolean init(KrispConfig config, boolean supportedHost) {

@@ -131,13 +131,10 @@ class KrispBootstrapTest {
         Overrides expected = createSdk(tempDir);
         assertTrue(KrispBootstrap.init(sdkConfig(tempDir), true));
 
-        String previousDisabled = System.getProperty(KrispConfig.PROP_DISABLED);
-        try {
-            System.setProperty(KrispConfig.PROP_DISABLED, "true");
-            assertActiveWithOverrides(KrispBootstrap.init(), expected);
-        } finally {
-            restoreProperty(KrispConfig.PROP_DISABLED, previousDisabled);
-        }
+        Path configDirectory = Files.createDirectory(tempDir.resolve("config"));
+        Files.writeString(configDirectory.resolve("krispmc.properties"), "disabled=true\n");
+        assertActiveWithOverrides(KrispBootstrap.init(configDirectory), expected);
+        assertActiveWithOverrides(KrispBootstrap.init(null), expected);
     }
 
     @Test

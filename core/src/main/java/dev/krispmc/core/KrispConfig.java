@@ -15,11 +15,6 @@ public record KrispConfig(boolean disabled, boolean useSdk, String sdkPath) {
     public static final String PROP_DISABLED = "krispmc.disabled";
     public static final String PROP_SDK = "krispmc.sdk";
     public static final String PROP_SDK_PATH = "krispmc.sdk.path";
-    public static final Path DEFAULT_CONFIG_PATH = Path.of("config", "krispmc.properties");
-
-    public static KrispConfig load() {
-        return load(DEFAULT_CONFIG_PATH, System.getProperties());
-    }
 
     public static KrispConfig load(Path configPath, Properties systemProperties) {
         Properties fileProps = new Properties();
