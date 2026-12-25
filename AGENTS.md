@@ -1,24 +1,30 @@
-# KrispMC
+# KrispMC contributor guide
 
-KrispMC is a client-side Fabric and NeoForge mod that selects Mesa KosmicKrisp (Vulkan-on-Metal) in place of macOS MoltenVK. The supported host target is macOS 26+ on Apple Silicon; the build uses Java 25. The README declares Minecraft 26.3 and 26.4 support; Gradle currently builds against 26.3. Treat declared compatibility as distinct from verified runtime support.
+KrispMC is a client-side Fabric and NeoForge mod that prepares Mesa KosmicKrisp (Vulkan-on-Metal) on supported Apple Silicon macOS clients. Derive current Java, Minecraft and loader targets from Gradle and loader metadata rather than copying version lists here.
 
-## Architecture and invariants
+## Initialization and runtime
 
-- `core/` owns platform/config detection, early bootstrap, native extraction and environment setup. Keep it independent of Minecraft, LWJGL and loader APIs; its LWJGL interaction is reflective.
-- `fabric/` uses a pre-launch entrypoint; `neoforge/` initializes via a Mixin plugin. Both include graphics-backend Mixins and depend on `core/`. Bootstrap must run before Minecraft/LWJGL binds Vulkan, including `VK.create()`.
-- Activate KosmicKrisp only when required platform, configuration and runtime conditions are satisfied. Preserve vanilla behavior on unsupported platforms; if initialization fails before Vulkan binding on macOS, preserve or restore vanilla MoltenVK behavior and prior overrides. Do not promise recovery after native Vulkan initialization.
-- Respect explicit graphics backend selections; only change default selection when appropriate. Preserve compatibility with other mods wherever feasible, including their backend choices and existing state.
-- Before changing Mixins or reflection, verify relevant Minecraft and LWJGL class and method signatures against the actual resolved version's mapped jars or installed declarations (for example with `javap`). Check initialization order for both loaders.
-- The build fetches signed LunarG SDK natives; extraction verifies bundled hashes. Preserve provenance, integrity checks, licenses and reproducibility when changing native dependencies. Do not assume archive verification or version pinning already exists; document any remaining limitations accurately. Do not commit native binaries or build outputs.
-- Evaluate future Minecraft support by inspecting whether its native Vulkan rendering infrastructure exists and is compatible, not by version number alone. Document tested versions and conditions separately from declared compatibility.
+- `core/` owns platform detection, configuration, bootstrap, native extraction and environment setup; keep it independent of compile-time Minecraft, LWJGL and loader APIs. Shared graphics-backend integration is in `common/`.
+- Fabric calls `KrispPreLaunch.onPreLaunch` from its pre-launch entry point; NeoForge calls `KrispMixinPlugin.onLoad` from its Mixin configuration plugin. Bootstrap must precede Minecraft or LWJGL binding a Vulkan provider, including `VK.create()`; never try to replace an already-bound provider. Before changing loader integration, Mixins or reflection, verify resolved mapped signatures, module boundaries and initialization order for both loaders.
+- On unsupported hosts or explicit disable, avoid unnecessary configuration and native initialization. Resolve configuration from the loader-selected instance's absolute config directory, not the working directory; preserve JVM property precedence and treat malformed or unreadable configuration conservatively.
+- Respect explicit graphics-backend choices; promote Vulkan only when appropriate for the default selection. Preserve successful-bootstrap idempotency. Snapshot original overrides before mutation; on recoverable pre-binding failure, restore potentially modified overrides independently, report incomplete restoration and prevent retries in that JVM. Do not suppress fatal JVM errors or unexpected defects.
+- Inactive setup preserves vanilla/user choices where possible; it does not guarantee MoltenVK. Successful bootstrap only prepares overrides: it does not prove a renderer or driver was selected, and cannot promise recovery after binding.
 
-## Verification
+## Native resources
 
-- Choose focused tests for the affected modules, e.g. `./gradlew :core:test` for core changes. Core tests and client runs using FFM need `--enable-native-access=ALL-UNNAMED`; the existing core test and loader client configurations supply it.
-- Both-loader build and test verification: `./gradlew :core:test :fabric:build :neoforge:build`. Full Gradle verification: `./gradlew check`. Builds can fetch native SDK artifacts.
-- CI runs the both-loader command above on `macos-15` with Java 25. Report CI results separately from local checks.
-- Runtime behavior requires physical supported macOS Apple Silicon hardware and appropriate Minecraft/loader versions; record the actual hardware, OS, versions, backend and outcome. Compilation, CI, and declared compatibility do not establish runtime support.
+- Preserve SDK version pinning, independently trusted archive digests before extraction or installation, reproducible packaging, bundled integrity checks and reviewed licensing. Review provenance and licenses when the payload changes; do not commit generated native binaries, build outputs or fixtures.
+- Do not assume all bundled manifest entries are enforced: the missing ICD digest enforcement is tracked in [#38](https://github.com/itssuross/krispmc/issues/38). A bundled manifest checks consistency, not publisher authenticity.
 
-## GitHub workflow
+## Verification and compatibility
 
-For a feature or milestone, reference or create an appropriate issue, work on a dedicated branch, use Conventional Commits referencing the issue, and open a PR describing verification and known limitations. The mission's explicit authorization governs which Git and GitHub actions may be performed; this workflow alone does not authorize them. Never merge without explicit approval.
+- Reproduce defects where practical and add deterministic coverage for changed behavior and failure paths. Use isolated JVM subprocesses for process-wide state, native access and class initialization. Run focused tests, such as `./gradlew :core:test` for core changes; it depends on `testFetchNatives`, which runs `scripts/test-fetch-kosmickrisp.sh`, so a separate fixture run is unnecessary when that task has run.
+- Use `./gradlew :core:test :fabric:build :neoforge:build` for changes affecting both loaders or packaging, and `./gradlew check` for full verification. Builds may fetch SDK artifacts.
+- Core tests and Gradle client configurations grant native access to unnamed modules. Installed NeoForge may load the mod in a named module; check the actual module and launch restrictions rather than prescribing `ALL-UNNAMED` as a universal fix.
+- Runtime claims require physical supported Apple Silicon hardware. Use isolated disposable client instances, including their actual run directories, without touching personal profiles or worlds. Record hardware, OS, loader and Minecraft versions, configuration and outcomes. Distinguish bootstrap, observed renderer/driver, gameplay, intentional termination and clean shutdown; compare drivers under equivalent Vulkan workloads.
+- Separate metadata-declared compatibility and successful compilation from verified startup and gameplay. Evaluate Minecraft changes against actual Vulkan infrastructure and integration signatures; keep compatibility documentation aligned with evidence.
+- Local checks and CI are separate evidence. Respect required repository protections; distinguish queued or cancelled jobs and infrastructure failures from executed test failures, and investigate the latter.
+
+## Release and workflow
+
+- For release verification, build from a clean verified commit; complete full regression and packaging checks, inspect and test the exact distributable runtime JARs for each supported loader/version combination, not source archives. Inspect metadata, native integrity, licensing and unintended files; verify configuration, actual renderer/driver, gameplay and clean shutdown, and report limitations.
+- Reference an appropriate issue for material changes, use a dedicated branch and Conventional Commits, and describe verification and limitations in a focused PR. Preserve user work and repository protections. The current mission's explicit authorization governs Git and GitHub actions; this guide does not authorize mutations, merging, tagging or publishing.
