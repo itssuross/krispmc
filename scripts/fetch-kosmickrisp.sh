@@ -28,7 +28,7 @@ OUT_ROOT="${1:-core/build/krispmc-natives}"
 OUT_ROOT="${OUT_ROOT%/}"
 OUT_DIR="${OUT_ROOT}/natives/macos-arm64"
 CACHE_METADATA="${OUT_ROOT}.sdk-cache"
-NATIVE_FILES=(libvulkan.1.dylib libvulkan_kosmickrisp.dylib libkosmickrisp_icd.json THIRD_PARTY_NOTICES.md)
+NATIVE_FILES=(libvulkan.1.dylib libvulkan_kosmickrisp.dylib libkosmickrisp_icd.json)
 
 cache_metadata() {
     printf '%s\n' "${SDK_VERSION}" "${EXPECTED_SHA256}" &&
@@ -109,20 +109,6 @@ for dylib in "${STAGING}/libvulkan.1.dylib" "${STAGING}/libvulkan_kosmickrisp.dy
     fi
     codesign -v "${dylib}"
 done
-
-cat > "${STAGING}/THIRD_PARTY_NOTICES.md" <<EOF
-# Third-Party Notices
-
-Bundled macOS \`arm64\` binaries extracted from LunarG Vulkan SDK ${SDK_VERSION}.
-
-## Mesa KosmicKrisp (\`libvulkan_kosmickrisp.dylib\`, \`libkosmickrisp_icd.json\`)
-- License: MIT License
-- Copyright (c) Mesa 3D Graphics Library Contributors
-
-## Khronos Vulkan Loader (\`libvulkan.1.dylib\`)
-- License: Apache License 2.0
-- Copyright (c) The Khronos Group Inc.
-EOF
 
 (
     cd "${STAGING}"

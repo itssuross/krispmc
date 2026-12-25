@@ -232,4 +232,20 @@ assert_downloads 11
 VULKAN_SDK_VERSION="${OTHER_VERSION}" fetch
 assert_downloads 12
 assert_version "${OTHER_VERSION}"
+
+# A consistent old-format manifest/marker still cannot vouch for the new
+# payload. Only the three native files belong in the current manifest.
+printf 'obsolete notice\n' > "${OUT_DIR}/THIRD_PARTY_NOTICES.md"
+(cd "${OUT_DIR}" && shasum -a 256 THIRD_PARTY_NOTICES.md >> manifest.sha256)
+{
+    head -n 3 "${METADATA}"
+    shasum -a 256 < "${OUT_DIR}/manifest.sha256"
+} > "${METADATA}.legacy"
+mv "${METADATA}.legacy" "${METADATA}"
+VULKAN_SDK_VERSION="${OTHER_VERSION}" fetch
+assert_downloads 13
+assert_version "${OTHER_VERSION}"
+test "$(wc -l < "${OUT_DIR}/manifest.sha256")" -eq 3
+VULKAN_SDK_VERSION="${OTHER_VERSION}" fetch
+assert_downloads 13
 echo "Native fetch regression tests passed."
