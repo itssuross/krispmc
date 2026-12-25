@@ -13,7 +13,7 @@ KrispMC is a client-side Fabric and NeoForge mod that prepares Mesa KosmicKrisp 
 ## Native resources
 
 - Preserve SDK version pinning, independently trusted archive digests before extraction or installation, reproducible packaging, bundled integrity checks and reviewed licensing. Review provenance and licenses when the payload changes; do not commit generated native binaries, build outputs or fixtures.
-- Do not assume all bundled manifest entries are enforced: the missing ICD digest enforcement is tracked in [#38](https://github.com/itssuross/krispmc/issues/38). A bundled manifest checks consistency, not publisher authenticity.
+- Require exactly one valid SHA-256 record under each exact bundled filename: the two dylibs and the ICD JSON. Verify the original bundled ICD bytes before rewriting `library_path` or publishing the rewritten ICD. A bundled manifest checks consistency, not publisher authenticity.
 
 ## Verification and compatibility
 
