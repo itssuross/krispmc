@@ -144,9 +144,13 @@ public final class KrispExtractor {
         try {
             Files.write(tmp, content);
             Files.move(tmp, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            Files.deleteIfExists(tmp);
-            throw e;
+        } catch (IOException | RuntimeException | Error failure) {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException | RuntimeException cleanupFailure) {
+                failure.addSuppressed(cleanupFailure);
+            }
+            throw failure;
         }
     }
 
