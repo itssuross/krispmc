@@ -60,5 +60,8 @@ configure(listOf(project(":fabric"), project(":neoforge"))) {
         useJUnitPlatform()
         systemProperty("krispmc.jar", archive.get().asFile.absolutePath)
         systemProperty("krispmc.projectLicense", projectLicense.asFile.absolutePath)
+        doFirst {
+            systemProperty("krispmc.testClasspath", classpath.asPath)
+        }
     }
 }

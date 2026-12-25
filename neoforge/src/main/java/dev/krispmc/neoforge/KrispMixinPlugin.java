@@ -1,6 +1,7 @@
 package dev.krispmc.neoforge;
 
 import dev.krispmc.core.KrispBootstrap;
+import net.neoforged.fml.loading.FMLPaths;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -16,7 +17,8 @@ public final class KrispMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
-        KrispBootstrap.init();
+        // FML initializes its instance paths before setting up Mixin.
+        KrispBootstrap.init(FMLPaths.CONFIGDIR.get());
     }
 
     @Override
