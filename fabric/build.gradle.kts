@@ -34,19 +34,6 @@ loom {
     }
 }
 
-tasks.jar {
-    dependsOn(":core:classes", ":core:fetchNatives")
-    from(project(":core").sourceSets.main.get().output)
-    from(rootProject.layout.projectDirectory.file("LICENSE"))
-    from(project(":core").layout.buildDirectory.file("krispmc-natives/natives/macos-arm64/THIRD_PARTY_NOTICES.md"))
-}
-
-tasks.test {
-    dependsOn(tasks.jar)
-    useJUnitPlatform()
-    systemProperty("krispmc.jar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
-}
-
 tasks.processResources {
     inputs.property("version", project.version)
     inputs.property("minecraft_version", minecraftVersion)

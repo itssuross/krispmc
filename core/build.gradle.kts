@@ -33,16 +33,16 @@ val testFetchNatives = tasks.register<Exec>("testFetchNatives") {
     commandLine("bash", rootProject.file("scripts/test-fetch-kosmickrisp.sh").absolutePath)
 }
 
-sourceSets {
-    main {
-        resources {
-            srcDir(nativesDir)
-        }
-    }
-}
-
 tasks.processResources {
     dependsOn(fetchNatives)
+    from(nativesDir) {
+        include(
+            "natives/macos-arm64/libvulkan.1.dylib",
+            "natives/macos-arm64/libvulkan_kosmickrisp.dylib",
+            "natives/macos-arm64/libkosmickrisp_icd.json",
+            "natives/macos-arm64/manifest.sha256"
+        )
+    }
 }
 
 tasks.test {

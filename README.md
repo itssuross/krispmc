@@ -58,6 +58,11 @@ To update the SDK pin or add a locally trusted override:
    `vulkan_sdk_version` in `gradle.properties` and submit both changes for review.
 3. Run `bash scripts/fetch-kosmickrisp.sh <new-output-dir>` on macOS to verify a
    fresh download. For an override, set `VULKAN_SDK_VERSION` for that command.
+4. Before building distributable JARs with that version, review its native
+   payload and check in its notice and license texts under
+   `licenses/vulkan-sdk/<version>/`. Update the reviewed JAR-entry hashes in
+   `common/src/test/resources/krispmc-vulkan-sdk-licenses.sha256` to match the
+   reviewed materials. The JAR tasks require that version's license directory.
 
 Gradle tracks the checksum file as a task input. The fetch script only reuses
 natives if the local cache records the selected version, expected archive digest,
@@ -72,8 +77,9 @@ The existing native architecture, code-signature and file integrity checks still
 
 ## Third-Party Credits & Licenses
 
-- **KrispMC**: [MIT License](LICENSE)
-- **Mesa KosmicKrisp** (`libvulkan_kosmickrisp.dylib`, `libkosmickrisp_icd.json`): MIT License — Mesa 3D Graphics Library Contributors
-- **Khronos Vulkan Loader** (`libvulkan.1.dylib`): Apache License 2.0 — The Khronos Group Inc.
-
-Official signed `arm64` binaries are fetched at build time from the LunarG macOS Vulkan SDK and packaged into the release `.jar`s alongside `THIRD_PARTY_NOTICES.md` and `LICENSE`.
+Both loader JARs include [KrispMC's MIT license](LICENSE) at the root.
+The signed LunarG binaries and ICD manifest have separate
+[third-party notices and source provenance](licenses/vulkan-sdk/1.4.363.1/THIRD_PARTY_NOTICES.md).
+Each JAR includes that notice at the root and the reviewed SDK license texts
+and attributions under `META-INF/licenses/vulkan-sdk/`. The text is checked
+in for the pinned SDK and is not fetched at build or run time.
